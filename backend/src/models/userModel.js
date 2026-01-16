@@ -1,69 +1,63 @@
-import { query } from '../config/database.js';
 import bcrypt from 'bcrypt';
 
 const SALT_ROUNDS = 10;
 
+// In-memory user storage
+const users = [];
+
 /**
- * Create new user in database
+ * Create new user in database (Mock)
  * @param {Object} userData - User registration data
  * @returns {Object} Created user without password
  */
 export const createUser = async (userData) => {
     const { email, password, full_name, gender, mobile_no, signup_type = 'e' } = userData;
 
+    // Check availability
+    if (users.find(u => u.email === email)) throw new Error('Email already exists');
+    if (users.find(u => u.mobile_no === mobile_no)) throw new Error('Mobile number already exists');
+
     // Hash password
     const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
 
-    const queryText = `
-    INSERT INTO users (email, password, full_name, gender, mobile_no, signup_type)
-    VALUES ($1, $2, $3, $4, $5, $6)
-    RETURNING id, email, full_name, gender, mobile_no, signup_type, 
-              is_mobile_verified, is_email_verified, created_at, updated_at
-  `;
+    const newUser = {
+        id: users.length + 1,
+        email,
+        password: hashedPassword,
+        full_name,
+        gender,
+        mobile_no,
+        signup_type,
+        is_mobile_verified: false,
+        is_email_verified: false,
+        created_at: new Date(),
+        updated_at: new Date()
+    };
 
-    const values = [email, hashedPassword, full_name, gender, mobile_no, signup_type];
+    users.push(newUser);
 
-    try {
-        const result = await query(queryText, values);
-        return result.rows[0];
-    } catch (error) {
-        if (error.code === '23505') {
-            // Unique violation
-            if (error.constraint === 'users_email_key') {
-                throw new Error('Email already exists');
-            }
-            if (error.constraint === 'users_mobile_no_key') {
-                throw new Error('Mobile number already exists');
-            }
-        }
-        throw error;
-    }
+    // Return without password
+    const { password: _, ...userWithoutPassword } = newUser;
+    return userWithoutPassword;
 };
 
 /**
- * Find user by email
+ * Find user by email (Mock)
  * @param {String} email - User email
  * @returns {Object|null} User object or null
  */
 export const findUserByEmail = async (email) => {
-    const queryText = 'SELECT * FROM users WHERE email = $1';
-    const result = await query(queryText, [email]);
-    return result.rows[0] || null;
+    return users.find(u => u.email === email) || null;
 };
 
 /**
- * Find user by ID
+ * Find user by ID (Mock)
  * @param {Number} id - User ID
  * @returns {Object|null} User object or null
  */
 export const findUserById = async (id) => {
-    const queryText = `
-    SELECT id, email, full_name, gender, mobile_no, signup_type, 
-           is_mobile_verified, is_email_verified, created_at, updated_at
-    FROM users WHERE id = $1
-  `;
-    const result = await query(queryText, [id]);
-    return result.rows[0] || null;
+    // Ensure id is compared correctly (int vs string)
+    return users.find(u => u.id == id) || null;
 };
 
 /**
@@ -77,80 +71,44 @@ export const verifyPassword = async (plainPassword, hashedPassword) => {
 };
 
 /**
- * Update user verification status
+ * Update user verification status (Mock)
  * @param {Number} userId - User ID
  * @param {Object} verificationData - { is_email_verified, is_mobile_verified }
  * @returns {Object} Updated user
  */
 export const updateUserVerification = async (userId, verificationData) => {
-    const updates = [];
-    const values = [];
-    let paramCount = 1;
+    const userIndex = users.findIndex(u => u.id == userId);
+    if (userIndex === -1) throw new Error('User not found');
 
-    if (verificationData.is_email_verified !== undefined) {
-        updates.push(`is_email_verified = $${paramCount}`);
-        values.push(verificationData.is_email_verified);
-        paramCount++;
-    }
+    const updatedUser = { ...users[userIndex], ...verificationData, updated_at: new Date() };
+    users[userIndex] = updatedUser;
 
-    if (verificationData.is_mobile_verified !== undefined) {
-        updates.push(`is_mobile_verified = $${paramCount}`);
-        values.push(verificationData.is_mobile_verified);
-        paramCount++;
-    }
-
-    if (updates.length === 0) {
-        throw new Error('No verification data provided');
-    }
-
-    values.push(userId);
-
-    const queryText = `
-    UPDATE users 
-    SET ${updates.join(', ')}, updated_at = CURRENT_TIMESTAMP
-    WHERE id = $${paramCount}
-    RETURNING id, email, full_name, is_email_verified, is_mobile_verified
-  `;
-
-    const result = await query(queryText, values);
-    return result.rows[0];
+    const { password, ...userWithoutPassword } = updatedUser;
+    return userWithoutPassword;
 };
 
 /**
- * Update user details
+ * Update user details (Mock)
  * @param {Number} userId - User ID
  * @param {Object} updateData - Data to update
  * @returns {Object} Updated user
  */
 export const updateUser = async (userId, updateData) => {
-    const allowedFields = ['full_name', 'gender', 'mobile_no'];
-    const updates = [];
-    const values = [];
-    let paramCount = 1;
+    const userIndex = users.findIndex(u => u.id == userId);
+    if (userIndex === -1) throw new Error('User not found');
 
-    Object.keys(updateData).forEach((key) => {
-        if (allowedFields.includes(key) && updateData[key] !== undefined) {
-            updates.push(`${key} = $${paramCount}`);
-            values.push(updateData[key]);
-            paramCount++;
-        }
+    const allowedFields = ['full_name', 'gender', 'mobile_no'];
+    const filteredUpdate = {};
+
+    Object.keys(updateData).forEach(key => {
+        if (allowedFields.includes(key)) filteredUpdate[key] = updateData[key];
     });
 
-    if (updates.length === 0) {
-        throw new Error('No valid fields to update');
-    }
+    const updatedUser = { ...users[userIndex], ...filteredUpdate, updated_at: new Date() };
+    users[userIndex] = updatedUser;
 
-    values.push(userId);
-
-    const queryText = `
-    UPDATE users 
-    SET ${updates.join(', ')}, updated_at = CURRENT_TIMESTAMP
-    WHERE id = $${paramCount}
-    RETURNING id, email, full_name, gender, mobile_no, updated_at
-  `;
-
-    const result = await query(queryText, values);
-    return result.rows[0];
+    const { password, ...userWithoutPassword } = updatedUser;
+    return userWithoutPassword;
 };
 
 export default {

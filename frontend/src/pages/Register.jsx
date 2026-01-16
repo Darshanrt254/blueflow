@@ -12,7 +12,7 @@ import {
     FormControl,
     FormLabel,
     RadioGroup,
-    FormControlRadio,
+
     Radio,
     FormControlLabel,
     Alert,
@@ -96,7 +96,7 @@ const Register = () => {
 
                     <form onSubmit={handleSubmit(onSubmit)}>
                         <Grid container spacing={2}>
-                            <Grid item xs={12}>
+                            <Grid size={12}>
                                 <TextField
                                     fullWidth
                                     label="Full Name"
@@ -113,7 +113,7 @@ const Register = () => {
                                 />
                             </Grid>
 
-                            <Grid item xs={12}>
+                            <Grid size={12}>
                                 <TextField
                                     fullWidth
                                     type="email"
@@ -130,7 +130,7 @@ const Register = () => {
                                 />
                             </Grid>
 
-                            <Grid item xs={12}>
+                            <Grid size={12}>
                                 <Box>
                                     <Typography variant="body2" sx={{ mb: 1 }}>
                                         Mobile Number
@@ -145,7 +145,7 @@ const Register = () => {
                                 </Box>
                             </Grid>
 
-                            <Grid item xs={12}>
+                            <Grid size={12}>
                                 <TextField
                                     fullWidth
                                     type="password"
@@ -166,7 +166,7 @@ const Register = () => {
                                 />
                             </Grid>
 
-                            <Grid item xs={12}>
+                            <Grid size={12}>
                                 <TextField
                                     fullWidth
                                     type="password"
@@ -180,7 +180,7 @@ const Register = () => {
                                 />
                             </Grid>
 
-                            <Grid item xs={12}>
+                            <Grid size={12}>
                                 <FormControl component="fieldset">
                                     <FormLabel component="legend">Gender</FormLabel>
                                     <RadioGroup row defaultValue="m">
@@ -203,7 +203,7 @@ const Register = () => {
                                 </FormControl>
                             </Grid>
 
-                            <Grid item xs={12}>
+                            <Grid size={12}>
                                 <Button
                                     type="submit"
                                     fullWidth
@@ -216,7 +216,7 @@ const Register = () => {
                                 </Button>
                             </Grid>
 
-                            <Grid item xs={12}>
+                            <Grid size={12}>
                                 <Typography variant="body2" align="center">
                                     Already have an account?{' '}
                                     <Link to="/login" style={{ textDecoration: 'none', color: '#1976d2' }}>
