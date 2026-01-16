@@ -5,26 +5,13 @@ const { Pool } = pkg;
 dotenv.config();
 
 // PostgreSQL connection pool
-const pool = new Pool({
-    host: process.env.DB_HOST || 'localhost',
-    port: parseInt(process.env.DB_PORT || '5432'),
-    database: process.env.DB_NAME || 'company_module',
-    user: process.env.DB_USER || 'postgres',
-    password: process.env.DB_PASSWORD,
-    max: 20,
-    idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 2000,
-});
+// Backend running in mock mode - DB connection disabled
+const pool = {
+    on: () => { },
+    connect: () => { },
+    query: async () => { console.log("Mock query executed"); return { rows: [] }; }
+};
 
-// Test database connection
-pool.on('connect', () => {
-    console.log('✓ Connected to PostgreSQL database');
-});
-
-pool.on('error', (err) => {
-    console.error('Unexpected error on idle client', err);
-    process.exit(-1);
-});
 
 // Query helper function
 export const query = async (text, params) => {

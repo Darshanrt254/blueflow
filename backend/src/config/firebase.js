@@ -35,5 +35,9 @@ try {
     console.warn('⚠️  Firebase features will not be available. Please configure Firebase credentials in .env');
 }
 
-export const auth = admin.auth();
+export const auth = firebaseApp ? admin.auth() : {
+    createUser: async () => { throw new Error('Firebase not initialized'); },
+    getUser: async () => { throw new Error('Firebase not initialized'); },
+    verifyIdToken: async () => { throw new Error('Firebase not initialized'); }
+};
 export default firebaseApp;
